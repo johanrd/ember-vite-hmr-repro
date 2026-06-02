@@ -1,7 +1,10 @@
-# ember-vite-hmr full page reload repro
+# ember-vite-hmr — HMR runtime leaks into production builds
 
-Minimal reproduction: with [`ember-vite-hmr`](https://github.com/patricklx/ember-vite-hmr)
-installed, editing a component triggers a **full page reload** instead of HMR.
+With [`ember-vite-hmr`](https://github.com/patricklx/ember-vite-hmr) installed, the
+HMR runtime (two instance-initializers and the `vite-hot-reload` service) is **not
+gated by mode** and ships into the production bundle, where it monkey-patches
+Glimmer's component manager, `Route.setupController`, the resolver, `console.warn`,
+and the router microlib.
 
 Stack: `ember-source@7`, Vite 8, `@embroider/vite@1.7`, `ember-vite-hmr@2.1.5`.
 
@@ -9,33 +12,22 @@ Stack: `ember-source@7`, Vite 8, `@embroider/vite@1.7`, `ember-vite-hmr@2.1.5`.
 
 ```bash
 pnpm install
-pnpm start
+pnpm build
+grep -rE "unrecoverable error occur during render|--hot-version--" dist/assets
 ```
 
-Open the app, then edit `app/components/my-counter.gts` (e.g. change the button
-text) and save. Watch the dev-server output:
+The grep matches `dist/assets/main-*.js`:
 
-```
-[vite] page reload .../app/-embroider-entrypoint.js
-```
+- `unrecoverable error occur during render` — the HMR `console.warn` override
+- `--hot-version--` — the router `getRoute` patch from the `vite-hot-reload` service
 
-The whole page reloads (the counter resets) instead of hot-updating.
+i.e. HMR-only runtime is in the production bundle. (It never runs in prod, but it
+should not ship at all.)
 
 ## Expected
 
-A `[vite] hmr update …` that swaps the component in place and preserves the
-counter's state.
-
-## Cause
-
-`ember-vite-hmr` injects the HMR boundary into the app entry only when the entry
-is named `app/app.js`. This is a TypeScript app, so the entry is **`app/app.ts`**
-— the check never matches, the boundary is never wired, and every change falls
-back to a full page reload.
-
-The same happens in JavaScript apps whose on-disk folder differs from the package
-`name` (e.g. monorepos).
+No HMR runtime in the production bundle — the grep returns nothing.
 
 ## Fix
 
-https://github.com/patricklx/ember-vite-hmr/pull/464
+https://github.com/johanrd/ember-vite-hmr/pull/2
