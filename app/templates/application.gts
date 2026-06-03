@@ -1,12 +1,20 @@
 import { pageTitle } from 'ember-page-title';
-import { WelcomePage } from 'ember-welcome-page';
+import { LinkTo } from '@ember/routing';
 
 <template>
   {{pageTitle "EmberViteHmrRepro"}}
 
-  {{outlet}}
+  {{! Repro steps: Equipment -> Project -> Equipment.
+      The assertion fires on the SECOND visit to Equipment. }}
+  <nav>
+    <LinkTo @route="index">Home</LinkTo>
+    |
+    <LinkTo @route="equipment">Equipment</LinkTo>
+    |
+    <LinkTo @route="project">Project</LinkTo>
+  </nav>
 
-  {{! The following component displays Ember's default welcome message. }}
-  <WelcomePage @extension="gts" />
-  {{! Feel free to remove this! }}
+  <hr />
+
+  {{outlet}}
 </template>

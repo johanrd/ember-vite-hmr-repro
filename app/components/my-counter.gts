@@ -11,7 +11,7 @@ export default class MyCounter extends Component {
 
   <template>
     <button type="button" {{on "click" this.increment}}>
-      count: {{this.count}} — edit this text and save
+      count: {{this.count}} — edit this text and save EDITED
     </button>
   </template>
 }
